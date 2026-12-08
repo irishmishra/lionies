@@ -1,0 +1,215 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Lionies — Online Arena Shooter</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><text y='26' font-size='26'>🦁</text></svg>" />
+<style>
+  :root{
+    --gold:#f8b400; --ink:#0c0f14; --panel:rgba(12,15,20,.82); --line:rgba(248,180,0,.28);
+    --danger:#ff5d5d; --good:#43d9a3;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%;overflow:hidden;background:#0c0f14;color:#e9eef5;
+    font-family:ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    -webkit-font-smoothing:antialiased;user-select:none}
+  canvas{display:block}
+  #app{position:fixed;inset:0}
+
+  /* ---------- HUD ---------- */
+  .hud{position:fixed;inset:0;pointer-events:none;opacity:0;transition:opacity .35s}
+  .hud.on{opacity:1}
+
+  #crosshair{position:absolute;left:50%;top:50%;width:26px;height:26px;transform:translate(-50%,-50%)}
+  #crosshair .ring{position:absolute;inset:0;border:1.5px solid rgba(255,255,255,.55);border-radius:50%}
+  #crosshair .dot{position:absolute;left:50%;top:50%;width:3px;height:3px;margin:-1.5px 0 0 -1.5px;background:var(--gold);border-radius:50%}
+  #crosshair .tick{position:absolute;background:rgba(255,255,255,.8)}
+  #crosshair .tick.v{left:50%;width:1.5px;height:7px;margin-left:-.75px}
+  #crosshair .tick.h{top:50%;height:1.5px;width:7px;margin-top:-.75px}
+  #crosshair .tick.t{top:-9px} #crosshair .tick.b{bottom:-9px}
+  #crosshair .tick.l{left:-9px} #crosshair .tick.r{right:-9px}
+  #hitmarker{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%) rotate(45deg);width:22px;height:22px;opacity:0}
+  #hitmarker span{position:absolute;background:#fff;border-radius:1px}
+  #hitmarker span:nth-child(1){left:0;top:50%;width:8px;height:2px;margin-top:-1px}
+  #hitmarker span:nth-child(2){right:0;top:50%;width:8px;height:2px;margin-top:-1px}
+  #hitmarker span:nth-child(3){top:0;left:50%;height:8px;width:2px;margin-left:-1px}
+  #hitmarker span:nth-child(4){bottom:0;left:50%;height:8px;width:2px;margin-left:-1px}
+  #hitmarker.show{animation:hm .22s ease-out}
+  @keyframes hm{0%{opacity:1;transform:translate(-50%,-50%) rotate(45deg) scale(1.6)}100%{opacity:0;transform:translate(-50%,-50%) rotate(45deg) scale(1)}}
+
+  #topbar{position:absolute;top:14px;left:50%;transform:translateX(-50%);display:flex;gap:10px;
+    background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:8px 14px;
+    font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:#a9b6c7;backdrop-filter:blur(8px)}
+  #topbar b{color:var(--gold);letter-spacing:.06em}
+
+  #scoreboard{position:absolute;top:14px;right:14px;width:214px;background:var(--panel);
+    border:1px solid var(--line);border-radius:12px;padding:10px 12px;backdrop-filter:blur(8px);font-size:12.5px}
+  #scoreboard h4{margin:0 0 8px;font-size:10.5px;letter-spacing:.2em;color:#8b9aad;font-weight:600;text-transform:uppercase}
+  #scoreboard .row{display:flex;justify-content:space-between;gap:8px;padding:3px 0;color:#cfdae8}
+  #scoreboard .row.me{color:var(--gold);font-weight:700}
+  #scoreboard .row .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  #scoreboard .row .fr{font-variant-numeric:tabular-nums;color:#8b9aad}
+  #scoreboard .row.me .fr{color:var(--gold)}
+
+  #feed{position:absolute;top:14px;left:14px;display:flex;flex-direction:column;gap:6px;font-size:13px;max-width:46vw}
+  .feed-item{background:var(--panel);border:1px solid rgba(255,255,255,.08);border-left:3px solid var(--gold);
+    border-radius:8px;padding:6px 10px;animation:slide .25s ease-out;backdrop-filter:blur(6px)}
+  @keyframes slide{from{transform:translateX(-14px);opacity:0}to{transform:none;opacity:1}}
+  .feed-item .k{color:#ffd873;font-weight:700}
+  .feed-item .v{color:#ff8f8f;font-weight:700}
+  .feed-item .hs{color:var(--gold);font-size:11px;margin-left:6px;letter-spacing:.1em}
+
+  #bottom{position:absolute;left:14px;bottom:14px;display:flex;gap:12px;align-items:flex-end}
+  #vitals{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px 12px;width:230px;backdrop-filter:blur(8px)}
+  #vitals .lbl{font-size:10px;letter-spacing:.2em;color:#8b9aad;margin-bottom:5px;text-transform:uppercase}
+  #hpTrack{height:9px;border-radius:6px;background:rgba(255,255,255,.1);overflow:hidden}
+  #hpFill{height:100%;width:100%;background:linear-gradient(90deg,#43d9a3,#f8b400);transition:width .18s}
+  #hpFill.low{background:linear-gradient(90deg,#ff5d5d,#ff8a3d)}
+  #hpNum{font-size:22px;font-weight:800;font-variant-numeric:tabular-nums;margin-top:6px}
+  #hpNum small{font-size:10px;color:#8b9aad;letter-spacing:.16em;margin-left:5px}
+
+  #ammo{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:8px 14px;backdrop-filter:blur(8px);
+    display:flex;align-items:baseline;gap:4px;font-variant-numeric:tabular-nums}
+  #ammo .n{font-size:26px;font-weight:800}
+  #ammo .s{font-size:12px;color:#8b9aad}
+  #ammo.reloading .n{color:var(--gold);opacity:.6}
+  #reloadTag{position:absolute;left:50%;top:62%;transform:translate(-50%,-50%);font-size:11px;letter-spacing:.24em;
+    color:var(--gold);opacity:0;transition:opacity .2s;text-transform:uppercase}
+
+  #chatlog{position:absolute;left:14px;bottom:112px;display:flex;flex-direction:column;gap:3px;font-size:12.5px;max-width:40vw}
+  #chatlog div{color:#c7d3e2;text-shadow:0 1px 3px #000}
+  #chatlog b{color:var(--gold)}
+  #chatwrap{position:absolute;left:14px;bottom:14px;width:min(420px,60vw);pointer-events:auto;display:none}
+  #chatwrap.on{display:block}
+  #chatInput{width:100%;background:rgba(12,15,20,.92);border:1px solid var(--line);border-radius:10px;
+    padding:10px 12px;color:#fff;font-size:13px;outline:none;font-family:inherit}
+  #hint{position:absolute;right:14px;bottom:14px;font-size:11px;color:#6f7f92;text-align:right;line-height:1.7}
+  #hint b{color:#a9b6c7}
+
+  #dead{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:radial-gradient(circle,rgba(120,10,10,.22),rgba(8,10,14,.72));
+    opacity:0;transition:opacity .3s;flex-direction:column;gap:8px}
+  #dead.on{opacity:1}
+  #dead .t{font-size:30px;font-weight:900;letter-spacing:.16em;color:#ff7b7b}
+  #dead .s{font-size:12px;letter-spacing:.2em;color:#a9b6c7}
+
+  /* ---------- Screens ---------- */
+  .screen{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;z-index:20;
+    background:radial-gradient(1200px 700px at 50% 18%,rgba(248,180,0,.16),transparent 62%),
+               radial-gradient(900px 600px at 80% 90%,rgba(78,205,196,.10),transparent 60%),#0a0d12;
+    transition:opacity .4s,visibility .4s}
+  .screen.hide{opacity:0;visibility:hidden;pointer-events:none}
+  .card{width:min(560px,92vw);background:linear-gradient(180deg,rgba(20,25,33,.95),rgba(12,15,20,.97));
+    border:1px solid var(--line);border-radius:20px;padding:34px 32px 28px;text-align:center;
+    box-shadow:0 30px 80px rgba(0,0,0,.6)}
+  .brand{font-size:44px;font-weight:900;letter-spacing:.16em;margin:0;
+    background:linear-gradient(180deg,#fff3cf,#f8b400 60%,#b97e00);-webkit-background-clip:text;background-clip:text;color:transparent}
+  .tag{margin:6px 0 24px;font-size:11.5px;letter-spacing:.3em;color:#8b9aad;text-transform:uppercase}
+  label.f{display:block;text-align:left;font-size:10.5px;letter-spacing:.2em;color:#8b9aad;margin:0 0 7px 2px;text-transform:uppercase}
+  input.name{width:100%;background:#0e131a;border:1px solid rgba(255,255,255,.12);border-radius:11px;
+    padding:13px 15px;color:#fff;font-size:15px;outline:none;font-family:inherit;transition:border-color .2s}
+  input.name:focus{border-color:var(--gold)}
+  button.play{width:100%;margin-top:18px;padding:15px;border:0;border-radius:12px;cursor:pointer;
+    background:linear-gradient(180deg,#ffc93c,#e89b00);color:#1a1200;font-size:14px;font-weight:900;
+    letter-spacing:.2em;text-transform:uppercase;transition:transform .12s,filter .2s}
+  button.play:hover{filter:brightness(1.08);transform:translateY(-1px)}
+  button.play:active{transform:translateY(0)}
+  .keys{display:grid;grid-template-columns:repeat(2,1fr);gap:8px 14px;margin-top:22px;text-align:left;font-size:12px;color:#94a3b4}
+  .keys div{display:flex;justify-content:space-between;gap:10px}
+  kbd{background:#1a212b;border:1px solid rgba(255,255,255,.14);border-bottom-width:2px;border-radius:5px;
+    padding:2px 6px;font-size:11px;color:#dfe8f2;font-family:ui-monospace,monospace}
+  .note{margin-top:20px;font-size:11px;color:#6f7f92;line-height:1.6}
+  #status{margin-top:14px;font-size:12px;letter-spacing:.12em;color:var(--gold);min-height:16px}
+  .endstats{display:flex;justify-content:center;gap:26px;margin:18px 0 6px}
+  .endstats div{font-size:11px;letter-spacing:.18em;color:#8b9aad}
+  .endstats b{display:block;font-size:28px;color:#fff;letter-spacing:0;margin-top:4px}
+</style>
+</head>
+<body>
+<div id="app"></div>
+
+<!-- ============ HUD ============ -->
+<div class="hud" id="hud">
+  <div id="crosshair">
+    <div class="ring"></div><div class="dot"></div>
+    <div class="tick v t"></div><div class="tick v b"></div>
+    <div class="tick h l"></div><div class="tick h r"></div>
+  </div>
+  <div id="hitmarker"><span></span><span></span><span></span><span></span></div>
+
+  <div id="topbar">
+    <span>First to <b id="target">25</b></span>
+    <span style="color:#3a4553">|</span>
+    <span>Room <b id="roomCodeLabel">—</b></span>
+    <span style="color:#3a4553">|</span>
+    <span id="copyLink" style="pointer-events:auto;cursor:pointer;color:#8fb6d6;text-transform:none;letter-spacing:.04em">copy invite link</span>
+  </div>
+
+  <div id="scoreboard"><h4>Leaderboard</h4><div id="sbRows"></div></div>
+  <div id="feed"></div>
+
+  <div id="bottom">
+    <div id="vitals">
+      <div class="lbl">Health</div>
+      <div id="hpTrack"><div id="hpFill"></div></div>
+      <div id="hpNum">100<small>HP</small></div>
+    </div>
+    <div id="ammo"><span class="n" id="magNum">30</span><span class="s">/ 30</span></div>
+  </div>
+  <div id="reloadTag">Reloading…</div>
+
+  <div id="chatlog"></div>
+  <div id="chatwrap"><input id="chatInput" maxlength="120" placeholder="Say something… (Esc to cancel)" autocomplete="off" /></div>
+
+  <div id="hint"><b>WASD</b> move · <b>Shift</b> sprint · <b>Space</b> jump<br><b>LMB</b> fire · <b>R</b> reload · <b>T</b> chat · <b>Esc</b> release mouse</div>
+
+  <div id="dead"><div class="t">ELIMINATED</div><div class="s" id="respawnIn">respawning…</div></div>
+</div>
+
+<!-- ============ Start screen ============ -->
+<div class="screen" id="start">
+  <div class="card">
+    <h1 class="brand">LIONIES</h1>
+    <p class="tag">Online 3rd-person arena shooter</p>
+    <label class="f" for="playerName">Callsign</label>
+    <input class="name" id="playerName" maxlength="14" placeholder="Enter your callsign" autocomplete="off" />
+    <label class="f" for="roomCode" style="margin-top:14px">Room code <span style="opacity:.55">(leave blank to join any open arena)</span></label>
+    <input class="name" id="roomCode" maxlength="6" placeholder="e.g. K7XQ2" autocomplete="off" style="letter-spacing:.28em;text-transform:uppercase" />
+    <button class="play" id="playBtn">Enter the arena</button>
+    <div id="status"></div>
+    <div class="keys">
+      <div><span>Move</span><span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></span></div>
+      <div><span>Look</span><span><kbd>Mouse</kbd></span></div>
+      <div><span>Sprint</span><span><kbd>Shift</kbd></span></div>
+      <div><span>Jump</span><span><kbd>Space</kbd></span></div>
+      <div><span>Shoot</span><span><kbd>LMB</kbd></span></div>
+      <div><span>Reload</span><span><kbd>R</kbd></span></div>
+      <div><span>Chat</span><span><kbd>T</kbd></span></div>
+      <div><span>Free mouse</span><span><kbd>Esc</kbd></span></div>
+    </div>
+    <p class="note">Share this page's link and anyone who opens it drops into the same arena.
+      Bots fill empty slots, so you can play right away.</p>
+  </div>
+</div>
+
+<!-- ============ Match end ============ -->
+<div class="screen hide" id="over">
+  <div class="card">
+    <h1 class="brand" style="font-size:30px">MATCH OVER</h1>
+    <p class="tag" id="overWho">— wins —</p>
+    <p class="tag" style="margin-top:2px">Room <b id="overCode" style="color:#f8b400;letter-spacing:.2em">—</b> · rematch with the same link</p>
+    <div class="endstats">
+      <div>YOUR FRAGS<b id="overFrags">0</b></div>
+      <div>DEATHS<b id="overDeaths">0</b></div>
+    </div>
+    <button class="play" id="againBtn">Play again</button>
+  </div>
+</div>
+
+<script type="importmap">
+{ "imports": { "three": "/vendor/three.module.js" } }
+</script>
+<script src="/socket.io/socket.io.js"></script>
+<script type="module" src="/main.js"></script>
+</body>
+</html>

@@ -1,0 +1,26 @@
+{
+  "name": "lionies",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Lionies \u2014 online third-person arena shooter you can play in the browser with friends.",
+  "main": "server/index.js",
+  "scripts": {
+    "start": "node server/index.js",
+    "dev": "node --watch server/index.js",
+    "build": "echo \"no build step needed\"",
+    "test": "node scripts/smoke-test.js"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "dependencies": {
+    "socket.io": "^4.8.4",
+    "three": "^0.187.0"
+  },
+  "license": "MIT",
+  "devDependencies": {
+    "three": "^0.187.0",
+    "socket.io-client": "^4.8.1"
+  }
+}

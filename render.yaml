@@ -1,0 +1,10 @@
+services:
+  - type: web
+    name: lionies
+    runtime: node
+    plan: free
+    buildCommand: npm install
+    startCommand: node server/index.js
+    envVars:
+      - key: BOTS
+        value: "4"

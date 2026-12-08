@@ -1,0 +1,17 @@
+# Lionies — one command: docker compose up --build
+services:
+  lionies:
+    build: .
+    image: lionies:latest
+    container_name: lionies
+    ports:
+      - "3000:3000"
+    environment:
+      - PORT=3000
+      - BOTS=4
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
